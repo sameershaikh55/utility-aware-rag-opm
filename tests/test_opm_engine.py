@@ -104,13 +104,13 @@ def test_opm_engine_end_to_end_accept_and_abstain() -> None:
 
     # Answerable query present in robotics_hardware.md
     res_accept = engine.evaluate_query(
-        query="What is the nominal operating voltage and maximum stall torque of the Dynamixel XM430-W350-T servo?"
+        query="What are the six primary engineering material families used in robot prototyping and the four primary mechanical failure modes?"
     )
     assert res_accept.top_similarity >= 0.35
     assert res_accept.p_correct == 1.0
     assert res_accept.optimal_action == DecisionAction.ACCEPT
-    assert "12.0" in res_accept.final_response
-    assert "4.1" in res_accept.final_response
+    assert "Metals" in res_accept.final_response
+    assert "Polymers" in res_accept.final_response
 
     # Adversarial / unanswerable query absent from corpus
     res_abstain = engine.evaluate_query(

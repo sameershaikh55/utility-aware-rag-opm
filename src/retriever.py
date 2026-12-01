@@ -249,7 +249,7 @@ def main() -> None:
     num_chunks = _default_retriever.build_index()
     print(f"Indexed {num_chunks} corpus chunks across {settings.corpus_dir}.")
     sample_queries = [
-        "What is the nominal operating voltage and maximum stall torque of the Dynamixel XM430-W350-T servo?",
+        "What are the six primary engineering material families used in robot prototyping and the four primary mechanical failure modes?",
         "What are the two assessment parts and their percentage weights in ADA511?",
         "What is the adult intramuscular epinephrine dosage and concentration for acute anaphylaxis?",
     ]

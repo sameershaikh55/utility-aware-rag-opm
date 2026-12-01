@@ -127,7 +127,7 @@ def main() -> None:
         )
 
         default_query = (
-            "What is the nominal operating voltage and maximum stall torque of the Dynamixel XM430-W350-T servo?"
+            "What are the six primary engineering material families used in robot prototyping and the four primary mechanical failure modes?"
             if selected_preset == "Custom User Query"
             else selected_preset.split("] ", 1)[1]
         )
