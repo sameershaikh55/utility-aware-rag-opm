@@ -18,3 +18,11 @@ build/
 # Transient Evaluation Outputs
 results/smoke_eval.json
 data/index/
+
+# Bundles + Archives
+*.zip
+*.tar.gz
+*.tar.bz2
+ada511_rag_opm_bundle.md
+ada511_rag_opm_bundle.txt
+export_for_notebook.py
