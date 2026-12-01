@@ -54,14 +54,29 @@ class AppConfig:
     )
 
     # Monte Carlo & Retrieval Hyperparameters
-    mc_samples: int = field(
-        default_factory=lambda: int(os.getenv("MC_SAMPLES", "5"))
-    )
+    mc_samples: int = field(default_factory=lambda: int(os.getenv("MC_SAMPLES", "5")))
     mc_temperature: float = field(
         default_factory=lambda: float(os.getenv("MC_TEMPERATURE", "0.7"))
     )
     retrieval_threshold: float = field(
         default_factory=lambda: float(os.getenv("RETRIEVAL_THRESHOLD", "0.35"))
+    )
+
+    # Groq Rate Limiting & Retry Settings (Free Plan defaults: 30 RPM, 8,000 TPM)
+    groq_rpm_limit: int = field(
+        default_factory=lambda: int(os.getenv("GROQ_RPM_LIMIT", "30"))
+    )
+    groq_tpm_limit: int = field(
+        default_factory=lambda: int(os.getenv("GROQ_TPM_LIMIT", "8000"))
+    )
+    groq_rate_limit_headroom: float = field(
+        default_factory=lambda: float(os.getenv("GROQ_RATE_LIMIT_HEADROOM", "0.85"))
+    )
+    groq_max_retries: int = field(
+        default_factory=lambda: int(os.getenv("GROQ_MAX_RETRIES", "5"))
+    )
+    groq_max_tokens: int = field(
+        default_factory=lambda: int(os.getenv("GROQ_MAX_TOKENS", "800"))
     )
 
     # Filesystem paths
@@ -93,4 +108,5 @@ def get_groq_client(api_key: Optional[str] = None) -> Optional[Groq]:
     key = (api_key if api_key is not None else settings.groq_api_key).strip()
     if not key or key == "your_groq_api_key_here":
         return None
-    return Groq(api_key=key)
+    # Disable SDK implicit retries so OPMEngine's rate limiter controls 429 backoff
+    return Groq(api_key=key, max_retries=0)

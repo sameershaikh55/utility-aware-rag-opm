@@ -7,15 +7,27 @@ import json
 import re
 from typing import Dict, List, Optional, Set, Tuple
 
-from groq import Groq
+from groq import Groq, RateLimitError
 
 from src.config import ABSTAIN_FALLBACK_MESSAGE, AppConfig, get_groq_client, settings
 from src.logger import get_logger
 from src.prompts import PromptTemplate, load_prompt
+from src.rate_limiter import (
+    SlidingWindowRateLimiter,
+    estimate_request_tokens,
+    is_daily_rate_limit,
+    parse_retry_after_seconds,
+)
 from src.retriever import CorpusRetriever, _default_retriever
 from src.schema import DecisionAction, LLMSampleOutput, MEUResult
 
 logger = get_logger(__name__)
+
+_default_rate_limiter = SlidingWindowRateLimiter(
+    rpm_limit=settings.groq_rpm_limit,
+    tpm_limit=settings.groq_tpm_limit,
+    headroom=settings.groq_rate_limit_headroom,
+)
 
 _STOPWORDS: Set[str] = {
     "a",
@@ -229,6 +241,7 @@ class OPMEngine:
         groq_client: Optional[Groq] = None,
         retriever: Optional[CorpusRetriever] = None,
         prompt_template: Optional[PromptTemplate] = None,
+        rate_limiter: Optional[SlidingWindowRateLimiter] = None,
     ) -> None:
         self.config = config or settings
         self.groq_client = (
@@ -238,11 +251,21 @@ class OPMEngine:
         )
         self.retriever = retriever or _default_retriever
         self.prompt_template = prompt_template or load_prompt("rag_opm", "v1")
+        if rate_limiter is not None:
+            self.rate_limiter = rate_limiter
+        elif config is None:
+            self.rate_limiter = _default_rate_limiter
+        else:
+            self.rate_limiter = SlidingWindowRateLimiter(
+                rpm_limit=self.config.groq_rpm_limit,
+                tpm_limit=self.config.groq_tpm_limit,
+                headroom=self.config.groq_rate_limit_headroom,
+            )
 
     def _call_groq_single_sample(
         self, messages: List[Dict[str, str]], sample_idx: int
     ) -> Optional[LLMSampleOutput]:
-        """Attempt a single stochastic completion via Groq with model fallback chain."""
+        """Attempt a single stochastic completion via Groq with proactive rate limiting."""
         if self.groq_client is None:
             return None
 
@@ -256,28 +279,98 @@ class OPMEngine:
             if m and m not in unique_models:
                 unique_models.append(m)
 
+        estimated_tokens = estimate_request_tokens(
+            messages=messages, max_tokens=self.config.groq_max_tokens
+        )
+        max_attempts = 1 + max(0, self.config.groq_max_retries)
+
         for model_name in unique_models:
-            try:
-                completion = self.groq_client.chat.completions.create(
-                    model=model_name,
-                    messages=messages,  # type: ignore[arg-type]
-                    temperature=self.config.mc_temperature,
-                    max_tokens=450,
-                    response_format={"type": "json_object"},
+            for attempt in range(max_attempts):
+                entry = self.rate_limiter.acquire(
+                    model=model_name, estimated_tokens=estimated_tokens
                 )
-                content = completion.choices[0].message.content or ""
-                return parse_llm_json_output(content)
-            except Exception as exc:
-                logger.warning(
-                    "Groq API call failed on model; trying fallback if available",
-                    extra={
-                        "payload": {
-                            "model": model_name,
-                            "sample_idx": sample_idx,
-                            "error": str(exc),
-                        }
-                    },
-                )
+                try:
+                    completion = self.groq_client.chat.completions.create(
+                        model=model_name,
+                        messages=messages,  # type: ignore[arg-type]
+                        temperature=self.config.mc_temperature,
+                        max_tokens=self.config.groq_max_tokens,
+                        response_format={"type": "json_object"},
+                    )
+                    usage = getattr(completion, "usage", None)
+                    actual_tokens = getattr(usage, "total_tokens", None)
+                    self.rate_limiter.record_actual_usage(entry, actual_tokens)
+                    content = completion.choices[0].message.content or ""
+                    return parse_llm_json_output(content)
+                except Exception as exc:
+                    is_429 = isinstance(exc, RateLimitError) or (
+                        getattr(exc, "status_code", None) == 429
+                    )
+                    if is_429:
+                        retry_after = parse_retry_after_seconds(exc)
+                        if is_daily_rate_limit(exc, retry_after):
+                            self.rate_limiter.notify_rate_limited(
+                                model=model_name, entry=entry, retry_after=0.0
+                            )
+                            logger.warning(
+                                "Groq daily rate limit reached on model; trying fallback if available",
+                                extra={
+                                    "payload": {
+                                        "model": model_name,
+                                        "sample_idx": sample_idx,
+                                        "error": str(exc),
+                                    }
+                                },
+                            )
+                            break
+
+                        wait_seconds = (
+                            (retry_after + 0.5)
+                            if retry_after is not None
+                            else min(60.0, 2.0 * (2**attempt))
+                        )
+                        self.rate_limiter.notify_rate_limited(
+                            model=model_name, entry=entry, retry_after=wait_seconds
+                        )
+                        if attempt + 1 < max_attempts:
+                            logger.warning(
+                                "Groq 429 rate limit hit; retrying same model after cooldown",
+                                extra={
+                                    "payload": {
+                                        "model": model_name,
+                                        "sample_idx": sample_idx,
+                                        "attempt": attempt + 1,
+                                        "max_attempts": max_attempts,
+                                        "wait_seconds": round(wait_seconds, 2),
+                                    }
+                                },
+                            )
+                            continue
+
+                        logger.warning(
+                            "Groq 429 retries exhausted on model; trying fallback if available",
+                            extra={
+                                "payload": {
+                                    "model": model_name,
+                                    "sample_idx": sample_idx,
+                                    "attempts": max_attempts,
+                                    "error": str(exc),
+                                }
+                            },
+                        )
+                        break
+
+                    logger.warning(
+                        "Groq API call failed on model; trying fallback if available",
+                        extra={
+                            "payload": {
+                                "model": model_name,
+                                "sample_idx": sample_idx,
+                                "error": str(exc),
+                            }
+                        },
+                    )
+                    break
         return None
 
     def _grounded_extractive_fallback(
