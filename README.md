@@ -20,7 +20,7 @@ Standard Retrieval-Augmented Generation (RAG) pipelines behave as unconstrained 
 
 ### 1.2 Probability Elicitation via Grounded Monte Carlo Sampling
 To estimate the epistemic probability $p = P(\theta_1 \mid q, C, I)$:
-1. Draw $M = 5$ stochastic completions $\{y_1, \dots, y_M\}$ at temperature $T = 0.7$ via Groq (`openai/gpt-oss-20b` with automatic fallback to `llama-3.3-70b-versatile` and `llama-3.1-8b-instant`).
+1. Draw $M = 5$ stochastic completions $\{y_1, \dots, y_M\}$ at temperature $T = 0.7$ via Groq (`openai/gpt-oss-20b` with automatic fallback to `openai/gpt-oss-120b`).
 2. Each sample outputs a structured JSON matching `LLMSampleOutput` with a normalized `canonical_answer` and boolean `context_entailed` flag $e_m \in \{0, 1\}$.
 3. Compute the Monte Carlo self-consistency agreement rate for the modal answer $y^*$:
    $$f_{\text{MC}} = \frac{1}{M} \sum_{m=1}^M \mathbb{I}\big(\text{equiv}(y_m, y^*) \land e_m = 1\big)$$

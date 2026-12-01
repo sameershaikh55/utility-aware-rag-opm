@@ -249,7 +249,6 @@ class OPMEngine:
         models_to_try = [
             self.config.groq_model,
             self.config.fallback_model,
-            self.config.secondary_fallback_model,
         ]
         # Remove duplicates while preserving order
         unique_models: List[str] = []

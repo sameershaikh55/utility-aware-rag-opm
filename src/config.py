@@ -32,12 +32,7 @@ class AppConfig:
     )
     fallback_model: str = field(
         default_factory=lambda: os.getenv(
-            "FALLBACK_MODEL", "llama-3.3-70b-versatile"
-        ).strip()
-    )
-    secondary_fallback_model: str = field(
-        default_factory=lambda: os.getenv(
-            "SECONDARY_FALLBACK_MODEL", "llama-3.1-8b-instant"
+            "FALLBACK_MODEL", "openai/gpt-oss-120b"
         ).strip()
     )
     log_level: str = field(
