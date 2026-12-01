@@ -53,7 +53,7 @@ rag-opm/
 ├── data/
 │   ├── corpus/
 │   │   ├── robotics_hardware.md
-│   │   ├── university_policy.md
+│   │   ├── ADA 511 course policy.md
 │   │   └── medical_triage.md
 │   └── golden_eval.jsonl
 ├── results/

@@ -250,7 +250,7 @@ def main() -> None:
     print(f"Indexed {num_chunks} corpus chunks across {settings.corpus_dir}.")
     sample_queries = [
         "What is the nominal operating voltage and maximum stall torque of the Dynamixel XM430-W350-T servo?",
-        "What is the percentage weight of the Final Exam Prototyping Project in the ADA511 course grade?",
+        "What are the two assessment parts and their percentage weights in ADA511?",
         "What is the adult intramuscular epinephrine dosage and concentration for acute anaphylaxis?",
     ]
     for sample_q in sample_queries:

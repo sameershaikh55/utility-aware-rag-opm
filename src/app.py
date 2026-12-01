@@ -141,7 +141,7 @@ def main() -> None:
                 options=[
                     "All Domains",
                     "robotics_hardware",
-                    "university_policy",
+                    "ADA 511 course policy",
                     "medical_triage",
                 ],
             )
