@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from groq import Groq, RateLimitError
 
@@ -232,22 +232,25 @@ def parse_llm_json_output(raw_text: str) -> LLMSampleOutput:
     return LLMSampleOutput.model_validate(parsed)
 
 
+_UNSET: Any = object()
+
+
 class OPMEngine:
     """Optimal Predictor Machine (OPM) wrapping retrieval, MC sampling, and MEU decisioning."""
 
     def __init__(
         self,
         config: Optional[AppConfig] = None,
-        groq_client: Optional[Groq] = None,
+        groq_client: Any = _UNSET,
         retriever: Optional[CorpusRetriever] = None,
         prompt_template: Optional[PromptTemplate] = None,
         rate_limiter: Optional[SlidingWindowRateLimiter] = None,
     ) -> None:
         self.config = config or settings
-        self.groq_client = (
-            groq_client
-            if groq_client is not None
-            else get_groq_client(self.config.groq_api_key)
+        self.groq_client: Optional[Groq] = (
+            get_groq_client(self.config.groq_api_key)
+            if groq_client is _UNSET
+            else groq_client
         )
         self.retriever = retriever or _default_retriever
         self.prompt_template = prompt_template or load_prompt("rag_opm", "v1")

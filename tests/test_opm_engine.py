@@ -101,6 +101,7 @@ def test_answers_equivalent_normalization() -> None:
 def test_opm_engine_end_to_end_accept_and_abstain() -> None:
     """Verify OPMEngine accepts grounded corpus queries and abstains on unanswerable queries."""
     engine = OPMEngine(groq_client=None)
+    assert engine.groq_client is None
 
     # Answerable query present in robotics_hardware.md
     res_accept = engine.evaluate_query(
