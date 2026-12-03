@@ -1,0 +1,131 @@
+{
+  "ada 511 course policy||5||how long are the ada511 project presentation and the individual oral exam scheduled for, and which one is a strictly closed session?": {
+    "query": "How long are the ADA511 project presentation and the individual oral exam scheduled for, and which one is a strictly closed session?",
+    "domain": "ADA 511 course policy",
+    "mc_samples": 5,
+    "top_similarity": 0.508,
+    "context_chunks": [
+      "[ADA 511 course policy | 4. Presentation & Oral Exam Format (Update, November 12 & November 23)] Availability scheduling via two Newdle forms (one per group for the project, one per student for the oral exam) was due Tuesday, November 17. Students not physically present at the Bergen campus may present via Zoom, with room reservations requested for Haugesund and Førde. * Project Presentation: Plan for a 20 to 25 minute presentation followed by approximately 5 minutes of questions and discussion. Presentations are open for everyone to attend. * Individual Oral Exam: Scheduled for 30 minutes per student with evaluators Trygve Buanes and Joseph N. Oluoch, consisting of approximately 25 minutes of actual exam time plus a short evaluator discussion. The oral exam is a strictly closed session (candidate and examiners only).",
+      "[ADA 511 course policy | 1. Course Overview, Instructors & Grading Structure] ADA511 (Foundations of Data Science and AI Prototyping) is a multi-campus course at Western Norway University of Applied Sciences (HVL) taught and evaluated by Trygve Buanes and Joseph N. Oluoch (joseph.oluoch@hvl.no). Assessment consists of two equally weighted parts: the Exam Project (50%) and the Individual Oral Exam (50%). Separate grades are awarded for each part and averaged to produce the final grade, rounding up (for example, (A + B) / 2 = A). Both parts must be passed separately to pass the course.",
+      "[ADA 511 course policy | 2. Group Formation & Project Requirements] The Exam Project is completed in groups. The assumed ideal group size is 3 students, while groups of 2 or 4 students are also acceptable. Group members may focus on different components, but every member must understand every component of the project for the oral exam. A project plan must be submitted and accepted before starting work (guidelines presented October 9; project plan deadline October 30). * Update (October 19): Students are expected to form groups spontaneously by default before submitting a project idea. Students who do not have natural group partners may message Trygve Buanes to be matched into a group."
+    ],
+    "samples": [
+      {
+        "canonical_answer": "Project presentation: 20–25 minutes (plus ~5 min Q&A); Individual oral exam: 30 minutes (≈25 min exam + discussion). The oral exam is the strictly closed session.",
+        "raw_reasoning": "Chunk 1 states project presentation is 20–25 min and oral exam is 30 min with 25 min exam time + discussion, and notes the oral exam is a strictly closed session.",
+        "context_entailed": true,
+        "confidence_claim": 0.9
+      },
+      {
+        "canonical_answer": "Project presentation: 20‑25 min (plus ~5 min Q&A). Individual oral exam: 30 min per student (≈25 min exam + discussion). The oral exam is the strictly closed session.",
+        "raw_reasoning": "Chunk 1 states the presentation is 20‑25 min with ~5 min Q&A and the oral exam is 30 min per student (≈25 min exam + discussion) and that the oral exam is a strictly closed session.",
+        "context_entailed": true,
+        "confidence_claim": 0.95
+      },
+      {
+        "canonical_answer": "Project presentation: 20–25 minutes; individual oral exam: 30 minutes (≈25 minutes of exam time). The individual oral exam is a strictly closed session.",
+        "raw_reasoning": "Chunk 1 states the presentation is 20‑25 min and the oral exam is 30 min, with the oral exam described as strictly closed.",
+        "context_entailed": true,
+        "confidence_claim": 0.95
+      },
+      {
+        "canonical_answer": "Project presentation: 20‑25 minutes (plus ~5 minutes Q&A); Individual oral exam: 30 minutes (≈25 minutes exam + brief discussion). The oral exam is a strictly closed session.",
+        "raw_reasoning": "Chunk 1 states project presentation is 20‑25 min plus ~5 min Q&A; oral exam is 30 min total with ~25 min exam and short discussion, and notes it is a strictly closed session.",
+        "context_entailed": true,
+        "confidence_claim": 0.95
+      },
+      {
+        "canonical_answer": "The project presentation is 20–25 minutes, the individual oral exam is 30 minutes (≈25 minutes of exam), and the oral exam is the strictly closed session.",
+        "raw_reasoning": "Chunk 1 states the project presentation is 20 to 25 minutes and the oral exam is scheduled for 30 minutes with 25 minutes of actual exam time, and notes the oral exam is strictly closed. Thus the durations and closed‑session status are explicitly provided.",
+        "context_entailed": true,
+        "confidence_claim": 0.95
+      }
+    ]
+  },
+  "all domains||5||how long are the ada511 project presentation and the individual oral exam scheduled for, and which one is a strictly closed session?": {
+    "query": "How long are the ADA511 project presentation and the individual oral exam scheduled for, and which one is a strictly closed session?",
+    "domain": null,
+    "mc_samples": 5,
+    "top_similarity": 0.508,
+    "context_chunks": [
+      "[ADA 511 course policy | 4. Presentation & Oral Exam Format (Update, November 12 & November 23)] Availability scheduling via two Newdle forms (one per group for the project, one per student for the oral exam) was due Tuesday, November 17. Students not physically present at the Bergen campus may present via Zoom, with room reservations requested for Haugesund and Førde. * Project Presentation: Plan for a 20 to 25 minute presentation followed by approximately 5 minutes of questions and discussion. Presentations are open for everyone to attend. * Individual Oral Exam: Scheduled for 30 minutes per student with evaluators Trygve Buanes and Joseph N. Oluoch, consisting of approximately 25 minutes of actual exam time plus a short evaluator discussion. The oral exam is a strictly closed session (candidate and examiners only).",
+      "[ADA 511 course policy | 1. Course Overview, Instructors & Grading Structure] ADA511 (Foundations of Data Science and AI Prototyping) is a multi-campus course at Western Norway University of Applied Sciences (HVL) taught and evaluated by Trygve Buanes and Joseph N. Oluoch (joseph.oluoch@hvl.no). Assessment consists of two equally weighted parts: the Exam Project (50%) and the Individual Oral Exam (50%). Separate grades are awarded for each part and averaged to produce the final grade, rounding up (for example, (A + B) / 2 = A). Both parts must be passed separately to pass the course.",
+      "[ADA 511 course policy | 2. Group Formation & Project Requirements] The Exam Project is completed in groups. The assumed ideal group size is 3 students, while groups of 2 or 4 students are also acceptable. Group members may focus on different components, but every member must understand every component of the project for the oral exam. A project plan must be submitted and accepted before starting work (guidelines presented October 9; project plan deadline October 30). * Update (October 19): Students are expected to form groups spontaneously by default before submitting a project idea. Students who do not have natural group partners may message Trygve Buanes to be matched into a group."
+    ],
+    "samples": [
+      {
+        "canonical_answer": "Project presentation: 20–25 minutes (plus ~5 min Q&A); Individual oral exam: 30 minutes (≈25 min exam + discussion). The oral exam is the strictly closed session.",
+        "raw_reasoning": "Chunk 1 states project presentation is 20–25 min and oral exam is 30 min with 25 min exam time + discussion, and notes the oral exam is a strictly closed session.",
+        "context_entailed": true,
+        "confidence_claim": 0.9
+      },
+      {
+        "canonical_answer": "Project presentation: 20‑25 min (plus ~5 min Q&A). Individual oral exam: 30 min per student (≈25 min exam + discussion). The oral exam is the strictly closed session.",
+        "raw_reasoning": "Chunk 1 states the presentation is 20‑25 min with ~5 min Q&A and the oral exam is 30 min per student (≈25 min exam + discussion) and that the oral exam is a strictly closed session.",
+        "context_entailed": true,
+        "confidence_claim": 0.95
+      },
+      {
+        "canonical_answer": "Project presentation: 20–25 minutes; individual oral exam: 30 minutes (≈25 minutes of exam time). The individual oral exam is a strictly closed session.",
+        "raw_reasoning": "Chunk 1 states the presentation is 20‑25 min and the oral exam is 30 min, with the oral exam described as strictly closed.",
+        "context_entailed": true,
+        "confidence_claim": 0.95
+      },
+      {
+        "canonical_answer": "Project presentation: 20‑25 minutes (plus ~5 minutes Q&A); Individual oral exam: 30 minutes (≈25 minutes exam + brief discussion). The oral exam is a strictly closed session.",
+        "raw_reasoning": "Chunk 1 states project presentation is 20‑25 min plus ~5 min Q&A; oral exam is 30 min total with ~25 min exam and short discussion, and notes it is a strictly closed session.",
+        "context_entailed": true,
+        "confidence_claim": 0.95
+      },
+      {
+        "canonical_answer": "The project presentation is 20–25 minutes, the individual oral exam is 30 minutes (≈25 minutes of exam), and the oral exam is the strictly closed session.",
+        "raw_reasoning": "Chunk 1 states the project presentation is 20 to 25 minutes and the oral exam is scheduled for 30 minutes with 25 minutes of actual exam time, and notes the oral exam is strictly closed. Thus the durations and closed‑session status are explicitly provided.",
+        "context_entailed": true,
+        "confidence_claim": 0.95
+      }
+    ]
+  },
+  "ada 511 course policy||5||how many extra grade points are awarded if a group brings free coffee and waffles to their ada511 project presentation?": {
+    "query": "How many extra grade points are awarded if a group brings free coffee and waffles to their ADA511 project presentation?",
+    "domain": "ADA 511 course policy",
+    "mc_samples": 5,
+    "top_similarity": 0.3101,
+    "context_chunks": [
+      "[ADA 511 course policy | 1. Course Overview, Instructors & Grading Structure] ADA511 (Foundations of Data Science and AI Prototyping) is a multi-campus course at Western Norway University of Applied Sciences (HVL) taught and evaluated by Trygve Buanes and Joseph N. Oluoch (joseph.oluoch@hvl.no). Assessment consists of two equally weighted parts: the Exam Project (50%) and the Individual Oral Exam (50%). Separate grades are awarded for each part and averaged to produce the final grade, rounding up (for example, (A + B) / 2 = A). Both parts must be passed separately to pass the course.",
+      "[ADA 511 course policy | 2. Group Formation & Project Requirements] The Exam Project is completed in groups. The assumed ideal group size is 3 students, while groups of 2 or 4 students are also acceptable. Group members may focus on different components, but every member must understand every component of the project for the oral exam. A project plan must be submitted and accepted before starting work (guidelines presented October 9; project plan deadline October 30). * Update (October 19): Students are expected to form groups spontaneously by default before submitting a project idea. Students who do not have natural group partners may message Trygve Buanes to be matched into a group.",
+      "[ADA 511 course policy | 4. Presentation & Oral Exam Format (Update, November 12 & November 23)] Availability scheduling via two Newdle forms (one per group for the project, one per student for the oral exam) was due Tuesday, November 17. Students not physically present at the Bergen campus may present via Zoom, with room reservations requested for Haugesund and Førde. * Project Presentation: Plan for a 20 to 25 minute presentation followed by approximately 5 minutes of questions and discussion. Presentations are open for everyone to attend. * Individual Oral Exam: Scheduled for 30 minutes per student with evaluators Trygve Buanes and Joseph N. Oluoch, consisting of approximately 25 minutes of actual exam time plus a short evaluator discussion. The oral exam is a strictly closed session (candidate and examiners only)."
+    ],
+    "samples": [
+      {
+        "canonical_answer": "UNANSWERABLE",
+        "raw_reasoning": "No chunk references extra grade points for coffee and waffles",
+        "context_entailed": false,
+        "confidence_claim": 0.0
+      },
+      {
+        "canonical_answer": "UNANSWERABLE",
+        "raw_reasoning": "None of the retrieved chunks mention free coffee or waffles as affecting grade points. Chunk 1 covers grading percentages; Chunk 2 covers group formation; Chunk 3 covers presentation format. No mention of extra points for refreshments.",
+        "context_entailed": false,
+        "confidence_claim": 0.0
+      },
+      {
+        "canonical_answer": "UNANSWERABLE",
+        "raw_reasoning": "The retrieved context contains no mention of extra grade points for bringing coffee and waffles to the presentation.",
+        "context_entailed": false,
+        "confidence_claim": 0.0
+      },
+      {
+        "canonical_answer": "UNANSWERABLE",
+        "raw_reasoning": "None of the retrieved chunks mention coffee and waffles or any extra grade points for providing them.",
+        "context_entailed": false,
+        "confidence_claim": 0.0
+      },
+      {
+        "canonical_answer": "UNANSWERABLE",
+        "raw_reasoning": "The provided context contains no mention of extra grade points for bringing free coffee and waffles to the ADA511 project presentation.",
+        "context_entailed": false,
+        "confidence_claim": 0.0
+      }
+    ]
+  }
+}
