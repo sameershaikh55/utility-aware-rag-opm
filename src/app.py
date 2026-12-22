@@ -238,7 +238,7 @@ def main() -> None:
                 options=[
                     "All Domains",
                     "robotics_hardware",
-                    "ADA 511 course policy",
+                    "eu_ai_act_gdpr",
                     "medical_triage",
                 ],
             )
@@ -346,11 +346,12 @@ def main() -> None:
         st.subheader("Empirical Probability Calibration & Cumulative Utility Telemetry")
 
         col_btn1, col_btn2 = st.columns([1, 3])
+        total_bench = len(benchmark_records)
         with col_btn1:
-            run_now = st.button("Run Full 18-Query Benchmark Now")
+            run_now = st.button(f"Run Full {total_bench}-Query Benchmark Now")
 
         if run_now:
-            with st.spinner("Evaluating all 18 golden benchmark queries..."):
+            with st.spinner(f"Evaluating all {total_bench} golden benchmark queries..."):
                 report = run_evaluation(
                     limit=None,
                     output_path=settings.results_dir / "baseline_eval.json",
@@ -360,7 +361,7 @@ def main() -> None:
 
         if report is None:
             st.warning(
-                "No saved evaluation report found in `results/`. Click **Run Full 18-Query Benchmark Now** "
+                f"No saved evaluation report found in `results/`. Click **Run Full {total_bench}-Query Benchmark Now** "
                 "or run `make eval` / `make eval-smoke` from the CLI."
             )
         else:

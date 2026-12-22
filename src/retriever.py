@@ -250,7 +250,7 @@ def main() -> None:
     print(f"Indexed {num_chunks} corpus chunks across {settings.corpus_dir}.")
     sample_queries = [
         "What are the six primary engineering material families used in robot prototyping and the four primary mechanical failure modes?",
-        "What are the two assessment parts and their percentage weights in ADA511?",
+        "What is the maximum administrative fine under Article 99 of the EU AI Act for non-compliance with prohibited AI practices?",
         "What is the adult intramuscular epinephrine dosage and concentration for acute anaphylaxis?",
     ]
     for sample_q in sample_queries:
