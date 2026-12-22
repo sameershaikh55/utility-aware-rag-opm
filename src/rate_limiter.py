@@ -8,7 +8,7 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass
-from typing import Callable, Deque, Dict, List, Optional
+from typing import Callable, Deque, Dict, List, Mapping, Optional
 
 from src.logger import get_logger
 
@@ -99,12 +99,26 @@ def is_daily_rate_limit(
     return False
 
 
+def _header_get(headers: Mapping[str, str], name: str) -> Optional[str]:
+    """Case-insensitive lookup in a response headers mapping."""
+    target = name.lower()
+    for key, value in headers.items():
+        if key.lower() == target:
+            return str(value)
+    return None
+
+
 class SlidingWindowRateLimiter:
-    """Thread-safe per-model sliding-window RPM/TPM pacer for Groq free-tier limits."""
+    """Thread-safe per-model sliding-window RPM/TPM pacer with live header adaptation.
+
+    Adapts per-model TPM limits from Groq's `x-ratelimit-limit-tokens` header and
+    tracks daily-exhausted (RPD/TPD) models so callers immediately route to a
+    fallback model instead of issuing doomed 429 requests.
+    """
 
     def __init__(
         self,
-        rpm_limit: int = 30,
+        rpm_limit: int = 10,
         tpm_limit: int = 8000,
         headroom: float = 0.85,
         window_seconds: float = 60.0,
@@ -120,6 +134,10 @@ class SlidingWindowRateLimiter:
         self._lock = threading.Lock()
         self._history: Dict[str, Deque[_WindowEntry]] = {}
         self._cooldown_until: Dict[str, float] = {}
+        self._model_tpm_limits: Dict[str, int] = {}
+        self._daily_exhausted_until: Dict[str, float] = {}
+        self._limit_requests: Dict[str, int] = {}
+        self._remaining_requests: Dict[str, int] = {}
 
     @property
     def effective_rpm(self) -> int:
@@ -128,6 +146,134 @@ class SlidingWindowRateLimiter:
     @property
     def effective_tpm(self) -> int:
         return max(1, int(self.tpm_limit * self.headroom))
+
+    def effective_tpm_for(self, model: str) -> int:
+        """Return effective TPM budget for a specific model (incorporating live headers)."""
+        raw_tpm = self._model_tpm_limits.get(model, self.tpm_limit)
+        return max(1, int(raw_tpm * self.headroom))
+
+    def is_daily_exhausted(self, model: str) -> bool:
+        """Return True if `model` has hit its daily RPD/TPD cap and is still in cooldown."""
+        with self._lock:
+            until = self._daily_exhausted_until.get(model)
+            if until is None:
+                return False
+            if self._clock() >= until:
+                del self._daily_exhausted_until[model]
+                return False
+            return True
+
+    def mark_daily_exhausted(
+        self,
+        model: str,
+        entry: Optional[_WindowEntry] = None,
+        retry_after: Optional[float] = None,
+    ) -> None:
+        """Drop a rejected reservation and mark `model` exhausted for the daily window."""
+        with self._lock:
+            if entry is not None:
+                entries = self._history.get(model)
+                if entries:
+                    try:
+                        entries.remove(entry)
+                    except ValueError:
+                        pass
+            until = (
+                self._clock() + retry_after
+                if retry_after is not None and retry_after > 0.0
+                else float("inf")
+            )
+            self._daily_exhausted_until[model] = max(
+                self._daily_exhausted_until.get(model, 0.0), until
+            )
+
+    def update_from_headers(
+        self, model: str, headers: Optional[Mapping[str, str]]
+    ) -> None:
+        """Sync live TPM/RPD ceilings and remaining daily quota from Groq response headers."""
+        if not headers:
+            return
+
+        limit_tokens_raw = _header_get(headers, "x-ratelimit-limit-tokens")
+        limit_reqs_raw = _header_get(headers, "x-ratelimit-limit-requests")
+        rem_reqs_raw = _header_get(headers, "x-ratelimit-remaining-requests")
+        reset_reqs_raw = _header_get(headers, "x-ratelimit-reset-requests")
+
+        with self._lock:
+            if limit_tokens_raw:
+                try:
+                    live_tpm = int(float(limit_tokens_raw))
+                    if live_tpm > 0:
+                        prev_tpm = self._model_tpm_limits.get(model, self.tpm_limit)
+                        self._model_tpm_limits[model] = live_tpm
+                        if live_tpm != prev_tpm:
+                            logger.info(
+                                "Synced live Groq TPM ceiling from response headers",
+                                extra={
+                                    "payload": {
+                                        "model": model,
+                                        "previous_tpm": prev_tpm,
+                                        "live_tpm": live_tpm,
+                                        "effective_tpm": max(
+                                            1, int(live_tpm * self.headroom)
+                                        ),
+                                    }
+                                },
+                            )
+                except ValueError:
+                    pass
+
+            if limit_reqs_raw:
+                try:
+                    live_rpd = int(float(limit_reqs_raw))
+                    if live_rpd > 0:
+                        self._limit_requests[model] = live_rpd
+                except ValueError:
+                    pass
+
+            if rem_reqs_raw is not None:
+                try:
+                    rem_reqs = int(float(rem_reqs_raw))
+                    self._remaining_requests[model] = rem_reqs
+                    limit_rpd = self._limit_requests.get(model)
+                    if rem_reqs <= 0:
+                        reset_secs = (
+                            parse_duration_seconds(reset_reqs_raw)
+                            if reset_reqs_raw
+                            else None
+                        )
+                        until = (
+                            self._clock() + reset_secs
+                            if reset_secs is not None and reset_secs > 0.0
+                            else float("inf")
+                        )
+                        self._daily_exhausted_until[model] = max(
+                            self._daily_exhausted_until.get(model, 0.0), until
+                        )
+                        logger.warning(
+                            "Groq daily request quota (RPD) exhausted per response headers",
+                            extra={
+                                "payload": {
+                                    "model": model,
+                                    "remaining_requests": rem_reqs,
+                                    "limit_requests": limit_rpd,
+                                    "reset_requests": reset_reqs_raw,
+                                }
+                            },
+                        )
+                    elif rem_reqs <= 20:
+                        logger.warning(
+                            "Groq daily request quota (RPD) running low",
+                            extra={
+                                "payload": {
+                                    "model": model,
+                                    "remaining_requests": rem_reqs,
+                                    "limit_requests": limit_rpd,
+                                }
+                            },
+                        )
+                except ValueError:
+                    pass
 
     def _evict_expired(self, entries: Deque[_WindowEntry], now: float) -> None:
         cutoff = now - self.window_seconds
@@ -145,7 +291,7 @@ class SlidingWindowRateLimiter:
         if len(entries) >= self.effective_rpm:
             wait_rpm = max(0.0, (entries[0].timestamp + self.window_seconds) - now)
 
-        tpm_budget = max(estimated_tokens, self.effective_tpm)
+        tpm_budget = max(estimated_tokens, self.effective_tpm_for(model))
         used_tokens = sum(e.tokens for e in entries)
         wait_tpm = 0.0
         if used_tokens + estimated_tokens > tpm_budget:
@@ -173,6 +319,7 @@ class SlidingWindowRateLimiter:
                     entry = _WindowEntry(timestamp=now, tokens=tokens)
                     self._history.setdefault(model, deque()).append(entry)
                     return entry
+                eff_tpm = self.effective_tpm_for(model)
 
             logger.info(
                 "Rate limiter pacing request to stay within Groq RPM/TPM budget",
@@ -182,7 +329,7 @@ class SlidingWindowRateLimiter:
                         "wait_seconds": round(wait, 2),
                         "estimated_tokens": tokens,
                         "effective_rpm": self.effective_rpm,
-                        "effective_tpm": self.effective_tpm,
+                        "effective_tpm": eff_tpm,
                     }
                 },
             )

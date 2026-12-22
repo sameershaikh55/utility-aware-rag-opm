@@ -194,3 +194,105 @@ def test_estimate_request_tokens_includes_max_tokens() -> None:
     msgs = [{"role": "user", "content": "a" * 3500}]
     est = estimate_request_tokens(msgs, max_tokens=800)
     assert est == 1000 + 40 + 800
+
+
+def test_header_sync_adapts_tpm_and_detects_rpd_exhaustion() -> None:
+    """Live x-ratelimit-* headers should update per-model TPM and mark RPD exhaustion."""
+    clock = _FakeClock()
+    limiter = SlidingWindowRateLimiter(
+        rpm_limit=10,
+        tpm_limit=8000,
+        headroom=0.85,
+        clock_fn=clock.time,
+        sleep_fn=clock.sleep,
+    )
+    assert limiter.effective_tpm_for("openai/gpt-oss-20b") == 6800
+    assert limiter.is_daily_exhausted("openai/gpt-oss-20b") is False
+
+    # Developer Tier headers raise TPM ceiling dynamically for that model
+    limiter.update_from_headers(
+        "openai/gpt-oss-20b",
+        {
+            "x-ratelimit-limit-tokens": "250000",
+            "x-ratelimit-limit-requests": "1000",
+            "x-ratelimit-remaining-requests": "999",
+        },
+    )
+    assert limiter.effective_tpm_for("openai/gpt-oss-20b") == 212500
+    # Unseen model keeps default 8,000 TPM
+    assert limiter.effective_tpm_for("openai/gpt-oss-120b") == 6800
+
+    # Remaining requests reaching 0 marks the model daily-exhausted until reset
+    limiter.update_from_headers(
+        "openai/gpt-oss-20b",
+        {
+            "x-ratelimit-limit-requests": "100",
+            "x-ratelimit-remaining-requests": "0",
+            "x-ratelimit-reset-requests": "14m24s",
+        },
+    )
+    assert limiter.is_daily_exhausted("openai/gpt-oss-20b") is True
+    # Advancing clock past 14m24s (864s) clears exhaustion
+    clock.now += 865.0
+    assert limiter.is_daily_exhausted("openai/gpt-oss-20b") is False
+
+
+def test_opm_engine_skips_daily_exhausted_primary_on_subsequent_calls() -> None:
+    """Once primary hits RPD/TPD, subsequent samples should route straight to fallback."""
+    clock = _FakeClock()
+    limiter = SlidingWindowRateLimiter(
+        rpm_limit=10,
+        tpm_limit=8000,
+        headroom=0.85,
+        clock_fn=clock.time,
+        sleep_fn=clock.sleep,
+    )
+    called_models: List[str] = []
+
+    def fake_raw_create(**kwargs: Any) -> Any:
+        called_models.append(kwargs["model"])
+        if kwargs["model"] == "openai/gpt-oss-20b":
+            raise _Fake429Error(
+                "Rate limit reached on requests per day (RPD): Limit 100. Please try again in 14m24s."
+            )
+        completion = _make_completion(answer="Fallback succeeded", total_tokens=1100)
+        return SimpleNamespace(
+            headers={
+                "x-ratelimit-limit-tokens": "8000",
+                "x-ratelimit-limit-requests": "100",
+                "x-ratelimit-remaining-requests": "98",
+            },
+            parse=lambda: completion,
+        )
+
+    fake_client = SimpleNamespace(
+        chat=SimpleNamespace(
+            completions=SimpleNamespace(
+                with_raw_response=SimpleNamespace(create=fake_raw_create)
+            )
+        )
+    )
+    cfg = AppConfig(
+        groq_model="openai/gpt-oss-20b",
+        fallback_model="openai/gpt-oss-120b",
+        groq_max_retries=3,
+    )
+    engine = OPMEngine(config=cfg, groq_client=fake_client, rate_limiter=limiter)
+
+    # First call hits primary -> 429 RPD -> falls back to secondary
+    res1 = engine._call_groq_single_sample(
+        messages=[{"role": "user", "content": "query 1"}], sample_idx=0
+    )
+    # Second call skips daily-exhausted primary immediately and calls secondary directly
+    res2 = engine._call_groq_single_sample(
+        messages=[{"role": "user", "content": "query 2"}], sample_idx=1
+    )
+
+    assert res1 is not None and res1.canonical_answer == "Fallback succeeded"
+    assert res2 is not None and res2.canonical_answer == "Fallback succeeded"
+    assert called_models == [
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-120b",
+    ]
+    assert limiter.is_daily_exhausted("openai/gpt-oss-20b") is True

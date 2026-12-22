@@ -288,18 +288,47 @@ class OPMEngine:
         max_attempts = 1 + max(0, self.config.groq_max_retries)
 
         for model_name in unique_models:
+            if self.rate_limiter.is_daily_exhausted(model_name):
+                logger.info(
+                    "Skipping Groq model marked daily-exhausted; routing to fallback",
+                    extra={
+                        "payload": {
+                            "model": model_name,
+                            "sample_idx": sample_idx,
+                        }
+                    },
+                )
+                continue
+
             for attempt in range(max_attempts):
                 entry = self.rate_limiter.acquire(
                     model=model_name, estimated_tokens=estimated_tokens
                 )
                 try:
-                    completion = self.groq_client.chat.completions.create(
-                        model=model_name,
-                        messages=messages,  # type: ignore[arg-type]
-                        temperature=self.config.mc_temperature,
-                        max_tokens=self.config.groq_max_tokens,
-                        response_format={"type": "json_object"},
-                    )
+                    completions_api = self.groq_client.chat.completions
+                    with_raw = getattr(completions_api, "with_raw_response", None)
+                    if with_raw is not None and callable(
+                        getattr(with_raw, "create", None)
+                    ):
+                        raw_resp = with_raw.create(
+                            model=model_name,
+                            messages=messages,  # type: ignore[arg-type]
+                            temperature=self.config.mc_temperature,
+                            max_tokens=self.config.groq_max_tokens,
+                            response_format={"type": "json_object"},
+                        )
+                        self.rate_limiter.update_from_headers(
+                            model_name, getattr(raw_resp, "headers", None)
+                        )
+                        completion = raw_resp.parse()
+                    else:
+                        completion = completions_api.create(
+                            model=model_name,
+                            messages=messages,  # type: ignore[arg-type]
+                            temperature=self.config.mc_temperature,
+                            max_tokens=self.config.groq_max_tokens,
+                            response_format={"type": "json_object"},
+                        )
                     usage = getattr(completion, "usage", None)
                     actual_tokens = getattr(usage, "total_tokens", None)
                     self.rate_limiter.record_actual_usage(entry, actual_tokens)
@@ -312,11 +341,13 @@ class OPMEngine:
                     if is_429:
                         retry_after = parse_retry_after_seconds(exc)
                         if is_daily_rate_limit(exc, retry_after):
-                            self.rate_limiter.notify_rate_limited(
-                                model=model_name, entry=entry, retry_after=0.0
+                            self.rate_limiter.mark_daily_exhausted(
+                                model=model_name,
+                                entry=entry,
+                                retry_after=retry_after,
                             )
                             logger.warning(
-                                "Groq daily rate limit reached on model; trying fallback if available",
+                                "Groq daily rate limit reached on model; skipping it and trying fallback",
                                 extra={
                                     "payload": {
                                         "model": model_name,

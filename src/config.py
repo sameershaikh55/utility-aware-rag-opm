@@ -62,9 +62,10 @@ class AppConfig:
         default_factory=lambda: float(os.getenv("RETRIEVAL_THRESHOLD", "0.35"))
     )
 
-    # Groq Rate Limiting & Retry Settings (Free Plan defaults: 30 RPM, 8,000 TPM)
+    # Groq Rate Limiting & Retry Settings (Free Plan defaults: 10 RPM, 8,000 TPM, 100 RPD;
+    # live TPM/RPD ceilings auto-adapt from Groq x-ratelimit-* response headers)
     groq_rpm_limit: int = field(
-        default_factory=lambda: int(os.getenv("GROQ_RPM_LIMIT", "30"))
+        default_factory=lambda: int(os.getenv("GROQ_RPM_LIMIT", "10"))
     )
     groq_tpm_limit: int = field(
         default_factory=lambda: int(os.getenv("GROQ_TPM_LIMIT", "8000"))
